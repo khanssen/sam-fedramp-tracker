@@ -19,6 +19,15 @@ A weekly tracker of how federal contract notices on [SAM.gov](https://sam.gov) d
 
 Contracting officer contact details are deliberately not stored.
 
+## CUI and NIST SP 800-171
+
+A second weekly job ([`weekly-cui.yml`](.github/workflows/weekly-cui.yml), [`scripts/update_cui.py`](scripts/update_cui.py)) reads the same files for CUI language in notices posted since 2026-01-05, when GSA issued Revision 1 of its CUI guide (CIO-IT Security-21-112). Each notice is labeled with the strongest language it uses: the GSA guide, 800-171 Rev 3, another revision, no revision stated, 800-172, GSA's IT security guide (09-48), or CUI with no standard named.
+
+- [`data/cui_notices.csv`](data/cui_notices.csv): one row per notice, including awardee and amount where SAM.gov shows an award.
+- [`docs/cui.json`](docs/cui.json): the compact copy the page reads. Text snippets for CUI-only notices are in the CSV only.
+- A revision counts only when it belongs to 800-171 itself. "800-171 requirements, drawing 12345 Rev 3" is recorded as no revision stated.
+- The files are rebuilt from scratch each run. If any SAM.gov file can't be read, the run fails and the previous copy stays.
+
 ## Limits
 
 - Only title and description text is searched, not attachments, so counts are a floor.
