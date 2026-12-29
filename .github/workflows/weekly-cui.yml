@@ -1,0 +1,43 @@
+name: Weekly SAM.gov CUI update
+
+on:
+  schedule:
+    # Mondays 14:37 UTC, after the FedRAMP run
+    - cron: "37 14 * * 1"
+  workflow_dispatch:
+  push:
+    paths: ["scripts/update_cui.py", ".github/workflows/weekly-cui.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-cui
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download and classify
+        run: python scripts/update_cui.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash   # pipefail, so a failed run stops here
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/cui_notices.csv docs/cui.json
+          git commit -m "Weekly SAM.gov CUI update $(date -u +%F)"
+          for attempt in 1 2 3; do
+            if git push; then exit 0; fi
+            git pull --rebase; sleep $((attempt * 5))
+          done
+          echo "::error::Could not push after 3 attempts."; exit 1
